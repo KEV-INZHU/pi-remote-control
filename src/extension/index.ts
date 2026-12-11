@@ -52,10 +52,10 @@ export default function remoteControlExtension(pi: ExtensionAPI): void {
       transcriptEventCanonicalizers.set(sessionId, canonicalizer);
       const sessionNameEvent = sessionNameEventForDaemon(event);
       const events = sessionNameEvent ? [sessionNameEvent] : canonicalizer.canonicalize(event, ctx);
-      events.forEach((daemonEvent) => void postTuiEvent(sessionId, daemonEvent));
-      if (events.length > 0) void postTreeStateAfterMessageAppend(event, ctx, sessionId);
+      events.forEach((daemonEvent) => void postTuiEvent(sessionId, daemonEvent).catch(() => undefined));
+      if (events.length > 0) void postTreeStateAfterMessageAppend(event, ctx, sessionId).catch(() => undefined);
       scheduleTranscriptRetry(sessionId, ctx, canonicalizer, activeSessionIds, transcriptRetryTimers);
-      void postRuntimeStatusIfChanged(pi, ctx, sessionId, runtimeStatusCache);
+      void postRuntimeStatusIfChanged(pi, ctx, sessionId, runtimeStatusCache).catch(() => undefined);
     }
   };
   const resetLocalState = (ctx: ExtensionContext) => {
@@ -239,9 +239,9 @@ function scheduleTranscriptRetry(
     retryTimers.delete(sessionId);
     if (!activeSessionIds.has(sessionId)) return;
     const events = canonicalizer.drain(ctx);
-    events.forEach((event) => void postTuiEvent(sessionId, event));
+    events.forEach((event) => void postTuiEvent(sessionId, event).catch(() => undefined));
     if (events.some((event) => asRecord(event).type === "message_end")) {
-      void postTreeStateAfterMessageAppend({ type: "message_end" }, ctx, sessionId);
+      void postTreeStateAfterMessageAppend({ type: "message_end" }, ctx, sessionId).catch(() => undefined);
     }
     scheduleTranscriptRetry(sessionId, ctx, canonicalizer, activeSessionIds, retryTimers);
   }, 100);
